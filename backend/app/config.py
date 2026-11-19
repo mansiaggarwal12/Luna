@@ -9,6 +9,12 @@ import os
 import logging
 from typing import List, Optional
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 logger = logging.getLogger("luna.config")
 
 INSECURE_DEV_SECRET = "luna-insecure-dev-secret-key-change-in-production-minimum-32-chars"
@@ -19,8 +25,8 @@ class Settings:
         self.PROJECT_NAME: str = os.getenv("PROJECT_NAME", "LUNA Menstrual Cycle Prediction Backend")
         self.API_V1_STR: str = "/api/v1"
 
-        # Environment configuration: support both APP_ENV and ENVIRONMENT
-        env_raw = os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "development"
+        # Environment configuration: support both ENVIRONMENT and APP_ENV
+        env_raw = os.getenv("ENVIRONMENT") or os.getenv("APP_ENV") or "development"
         self.ENVIRONMENT: str = env_raw.strip().lower()
 
         # Allowed CORS origins
@@ -36,7 +42,7 @@ class Settings:
         # Database connection URLs (normalize postgres:// and postgresql:// to postgresql+psycopg://)
         db_url_raw = os.getenv(
             "DATABASE_URL",
-            "postgresql+psycopg://postgres@127.0.0.1:5432/luna_db",
+            "postgresql+psycopg://postgres:password@127.0.0.1:5432/luna_db",
         )
         if db_url_raw.startswith("postgres://"):
             db_url_raw = "postgresql+psycopg://" + db_url_raw[len("postgres://"):]
@@ -46,7 +52,7 @@ class Settings:
 
         test_db_url_raw = os.getenv(
             "TEST_DATABASE_URL",
-            "postgresql+psycopg://postgres@127.0.0.1:5432/luna_test",
+            "postgresql+psycopg://postgres:password@127.0.0.1:5432/luna_test",
         )
         if test_db_url_raw.startswith("postgres://"):
             test_db_url_raw = "postgresql+psycopg://" + test_db_url_raw[len("postgres://"):]

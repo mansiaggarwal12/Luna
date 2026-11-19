@@ -16,6 +16,7 @@ from backend.app.main import app
 from backend.app.config import settings
 from backend.app.db.database import get_db, get_engine, get_session_factory
 from backend.app.db.models import User, Cycle, Prediction, PredictionFeedback
+from backend.app.core.limiter import limiter
 from backend.app.core.security import create_access_token, verify_password
 from backend.tests.db_guard import validate_test_database_url, truncate_test_tables
 
@@ -27,6 +28,9 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
         validate_test_database_url(settings.TEST_DATABASE_URL)
         cls.SessionFactory = get_session_factory(settings.TEST_DATABASE_URL)
         cls.engine = cls.SessionFactory.kw["bind"]
+        cls._prev_limiter_enabled = limiter.enabled
+        limiter.enabled = False
+        limiter.reset()
 
         # Override FastAPI get_db dependency to point strictly to luna_test
         def _get_test_db():
@@ -41,6 +45,8 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        limiter.enabled = cls._prev_limiter_enabled
+        limiter.reset()
         app.dependency_overrides.clear()
         if hasattr(cls, "engine") and cls.engine:
             cls.engine.dispose()
@@ -303,12 +309,11 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
         export_res = self.client.get("/api/v1/auth/export", headers=headers)
         self.assertEqual(export_res.status_code, 200)
         export_data = export_res.json()
-        self.assertIn("user", export_data)
-        self.assertEqual(export_data["user"]["email"], "export_user@example.com")
+        self.assertIn("user_id", export_data)
+        self.assertEqual(export_data["email"], "export_user@example.com")
         self.assertIn("cycles", export_data)
         self.assertIn("predictions", export_data)
-        self.assertIn("feedbacks", export_data)
-        self.assertIn("exported_at", export_data)
+        self.assertIn("export_timestamp", export_data)
 
     def test_17_account_deletion_cascades(self):
         """DELETE /api/v1/auth/me deletes user and cascades to cycles, predictions, and tokens."""

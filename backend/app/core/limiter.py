@@ -96,6 +96,7 @@ limiter = Limiter(
     key_func=get_client_ip,
     storage_uri=settings.REDIS_URL if settings.REDIS_URL else "memory://",
     default_limits=[],
+    enabled=not settings.is_testing,
 )
 
 

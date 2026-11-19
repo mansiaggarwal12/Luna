@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
+from backend.app.config import settings
 from backend.app.db.database import get_db
 from backend.app.core.limiter import TrustedProxyResolver, get_client_ip, limiter
 
@@ -31,12 +32,14 @@ class TestRateLimiterAndProxySecurity(unittest.TestCase):
 
         app.dependency_overrides[get_db] = _mock_db
         self.client = TestClient(app, raise_server_exceptions=False)
-        # Reset limiter in-memory storage before test runs
+        # Enable limiter explicitly for rate limiter testing and reset storage
+        limiter.enabled = True
         limiter.reset()
 
     def tearDown(self):
         app.dependency_overrides.clear()
         limiter.reset()
+        limiter.enabled = not settings.is_testing
 
     # ──────────────────────────────────────────────────────────────────────────
     # TrustedProxyResolver Unit Tests
