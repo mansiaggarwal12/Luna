@@ -1,0 +1,50 @@
+# ==============================================================================
+# LUNA Git Attributes & Line Ending Normalization
+# ==============================================================================
+
+# Auto-detect text files and normalize line endings to LF on commit
+* text=auto
+
+# Python, TypeScript, JavaScript, Web Assets: Force LF
+*.py text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+
+# Documentation & Config: Force LF
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.ini text eol=lf
+*.env.example text eol=lf
+*.dockerignore text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf
+Dockerfile text eol=lf
+
+# Shell scripts: Always LF (required for Linux execution)
+*.sh text eol=lf
+
+# Windows specific scripts: CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: No line ending transformations
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.sav binary
+*.tar.gz binary
+*.zip binary
+*.woff binary
+*.woff2 binary
+

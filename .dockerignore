@@ -1,0 +1,53 @@
+# ==============================================================================
+# LUNA Backend Docker Build Context Ignore (.dockerignore)
+# Context: Project Root (.)
+# ==============================================================================
+
+# Version Control
+.git/
+.gitignore
+.gitattributes
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python Virtual Environments & Caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node Dependencies & Build Artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Datasets & Local Database Artifacts
+*.sav
+data/
+*.sqlite3
+*.db
+*.img
+
+# Local Experimentation, Documentation & Temporary Files
+scratch/
+docs/
+*.log
+logs/
+*.tmp
+*.temp
+
+# IDEs & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

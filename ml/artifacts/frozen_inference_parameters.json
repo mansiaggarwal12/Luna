@@ -1,0 +1,93 @@
+{
+  "_provenance": {
+    "pipeline_version": "1.0.0",
+    "cycle_point_model": "luna-cycle-04BA",
+    "cycle_conformal_calibration": "luna-cycle-conformal-05B",
+    "edo_point_model": "luna-edo-histmean-06",
+    "edo_conformal_calibration": "luna-edo-conformal-07B",
+    "joint_conformal_calibration": "luna-joint-conformal-09B",
+    "coherence_constraint": "luna-coherence-constrained-09C",
+    "training_cohort": "Marquette Menstrual Cycle Study",
+    "canonical_cycles": 1490,
+    "matched_ovulatory_cycles": 1358,
+    "research_freeze": "Experiments 00-10 Frozen"
+  },
+  "cycle_point": {
+    "model_name": "parametric_history_adaptive_shrinkage",
+    "population_mean": 29.2456,
+    "k_shrinkage": 0.94,
+    "unit": "days"
+  },
+  "edo_point": {
+    "model_name": "participant_historical_mean",
+    "population_mean": 15.8711,
+    "unit": "days"
+  },
+  "cycle_conformal_05b": {
+    "method": "maturity_conditional_split_conformal",
+    "strata_quantiles_half_width": {
+      "0.80": {
+        "t=1": 4.1336,
+        "t=2": 3.2602,
+        "t=3": 3.8338,
+        "t>=4": 3.2953
+      },
+      "0.90": {
+        "t=1": 5.8630,
+        "t=2": 5.5301,
+        "t=3": 5.6307,
+        "t>=4": 4.5059
+      },
+      "0.95": {
+        "t=1": 6.8799,
+        "t=2": 7.6104,
+        "t=3": 7.4474,
+        "t>=4": 5.8337
+      }
+    }
+  },
+  "edo_conformal_07b": {
+    "method": "maturity_conditional_split_conformal",
+    "strata_quantiles_half_width": {
+      "0.80": {
+        "t=1": 5.0000,
+        "t=2": 2.9073,
+        "t=3": 3.0000,
+        "t>=4": 2.8593
+      },
+      "0.90": {
+        "t=1": 5.8120,
+        "t=2": 4.1229,
+        "t=3": 4.1541,
+        "t>=4": 3.8527
+      },
+      "0.95": {
+        "t=1": 7.0075,
+        "t=2": 5.5037,
+        "t=3": 5.3644,
+        "t>=4": 4.8772
+      }
+    }
+  },
+  "joint_conformal_09b": {
+    "method": "max_normalized_joint_conformal_region",
+    "half_widths": {
+      "0.80": {
+        "cycle_half_width": 3.9911,
+        "edo_half_width": 3.4863
+      },
+      "0.90": {
+        "cycle_half_width": 5.4530,
+        "edo_half_width": 4.7610
+      },
+      "0.95": {
+        "cycle_half_width": 6.9856,
+        "edo_half_width": 6.0956
+      }
+    }
+  },
+  "coherence_constraint_09c": {
+    "method": "physiological_luteal_identity",
+    "min_luteal_duration_days": 1.0
+  }
+}

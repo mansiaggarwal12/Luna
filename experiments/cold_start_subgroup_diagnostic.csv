@@ -1,0 +1,24 @@
+grouping_variable,category_or_bin,n,hist_mean_mae,ridge_mae,difference
+study_group,0.0,87,2.9195,2.7612,0.1583
+study_group,1.0,61,2.6066,2.3909,0.2157
+client_age_tertiles,Mid (30-33),38,2.8947,2.6868,0.2079
+client_age_tertiles,Older (34+),43,2.7674,2.5119,0.2555
+client_age_tertiles,Younger (<=29),47,2.7234,2.6245,0.0989
+client_bmi_tertiles,Higher (24.3+),40,2.875,2.7296,0.1454
+client_bmi_tertiles,Lower (<=21.3),40,3.0,2.6726,0.3274
+client_bmi_tertiles,Mid (21.4-24.2),39,2.4615,2.407,0.0546
+client_pregnancies,0,44,3.1364,2.672,0.4644
+client_pregnancies,1,8,2.5,2.8147,-0.3147
+client_pregnancies,2+,76,2.6184,2.5445,0.074
+client_breastfeeding,0.0,115,2.687,2.5528,0.1341
+client_breastfeeding,2.0,9,2.6667,2.8121,-0.1454
+client_breastfeeding,3.0,1,4.0,0.9539,3.0461
+client_breastfeeding,4.0,2,9.0,6.5977,2.4023
+client_breastfeeding,6.0,1,2.0,0.4289,1.5711
+client_breastfeeding,Missing,20,2.8,2.6303,0.1697
+client_ethnicity,0.0,111,2.8739,2.5675,0.3064
+client_ethnicity,1.0,2,1.5,2.8381,-1.3381
+client_ethnicity,2.0,2,2.0,2.1035,-0.1035
+client_ethnicity,3.0,5,2.4,3.7465,-1.3465
+client_ethnicity,5.0,7,2.7143,2.5316,0.1827
+client_ethnicity,Missing,21,2.6667,2.6068,0.0598

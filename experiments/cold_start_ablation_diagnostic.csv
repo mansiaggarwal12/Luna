@@ -1,0 +1,6 @@
+configuration,mae,delta_vs_hist,pct_of_ridge_gain
+Participant Historical Mean (Naive Pers),2.7905,0.0,0.0
+Training Population Mean (Intercept only),2.936,-0.1455,-80.0
+Ridge WITHOUT Intake (Cycle 1 + Shrinkage),2.6146,0.1759,96.7
+Full Ridge (Exp 01),2.6086,0.182,100.0
+Ridge Intake Only (No Cycle 1),2.9618,-0.1712,-94.1

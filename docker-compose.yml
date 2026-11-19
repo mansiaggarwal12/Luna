@@ -1,0 +1,63 @@
+services:
+  # 1. Relational Database with Persistent Storage & Healthcheck
+  db:
+    image: postgres:16-alpine
+    ports:
+    - "5432:5432"
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-luna_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    volumes:
+      - luna_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-luna_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - luna-network
+
+  # 2. FastAPI Backend & Frozen ML Inference Engine
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: production
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://postgres:password@db:5432/luna_db
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      LUNA_ALLOWED_ORIGINS: ${LUNA_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:80}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - luna-network
+
+  # 3. React Frontend with Production Nginx SPA Server
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - luna-network
+
+volumes:
+  luna_pg_data:
+    driver: local
+
+networks:
+  luna-network:
+    driver: bridge

@@ -1,0 +1,8 @@
+model,oof_mae,oof_rmse,oof_r2,fold_mae_mean,fold_mae_std
+Population Mean,2.9237,3.9156,-0.0198,2.9237,0.1942
+Participant Historical Mean,2.212,3.1637,0.3343,2.212,0.276
+Ridge Regression (Exp 01),2.2908,3.2163,0.312,2.2908,0.2396
+LightGBM (Exp 02),2.266,3.2287,0.3066,2.266,0.2138
+Hybrid (Exp 03),2.194,3.104,0.3592,2.194,0.2328
+04A-1 Global Fixed Shrinkage,2.1737,3.0996,0.361,2.1737,0.2233
+04A-2 Cold-Start Shrinkage,2.1893,3.0915,0.3643,2.1893,0.231
