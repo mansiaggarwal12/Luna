@@ -183,7 +183,11 @@ def rotate_refresh_token(
         raise unauthorized
 
     token_h = hash_token(raw_token)
-    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_h)
+    stmt = (
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == token_h)
+        .with_for_update()
+    )
     token_record = db.scalars(stmt).first()
 
     now = utc_now()

@@ -72,6 +72,8 @@ class Settings:
         self.REDIS_URL: Optional[str] = os.getenv("REDIS_URL", None)
         self.RATE_LIMIT_LOGIN: str = os.getenv("RATE_LIMIT_LOGIN", "5/minute")
         self.RATE_LIMIT_REGISTER: str = os.getenv("RATE_LIMIT_REGISTER", "3/minute")
+        _default_trusted_proxies = "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1"
+        self.TRUSTED_PROXIES: str = os.getenv("TRUSTED_PROXIES", _default_trusted_proxies)
 
         # Connection Pool Settings
         self.DB_POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "5"))
