@@ -62,6 +62,47 @@ export const API_BASE_URL: string =
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
   timeoutMs?: number;
+  _retry?: boolean;
+}
+
+// In-flight refresh promise to deduplicate concurrent 401 refresh calls
+let refreshPromise: Promise<string | null> | null = null;
+
+async function attemptSilentRefresh(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const url = `${API_BASE_URL}/api/v1/auth/refresh`;
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!res.ok) {
+        clearStoredToken();
+        return null;
+      }
+
+      const data = (await res.json()) as { access_token?: string };
+      if (data && data.access_token) {
+        setStoredToken(data.access_token);
+        return data.access_token;
+      }
+      clearStoredToken();
+      return null;
+    } catch {
+      clearStoredToken();
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 }
 
 export async function apiClient<T>(
@@ -73,6 +114,7 @@ export async function apiClient<T>(
     headers = {},
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
+    _retry = false,
     ...restOptions
   } = options;
 
@@ -123,6 +165,23 @@ export async function apiClient<T>(
   }
 
   if (!response.ok) {
+    // Intercept 401 for authenticated application routes and attempt silent refresh once
+    const isAuthRoute =
+      endpoint.includes('/auth/login') ||
+      endpoint.includes('/auth/register') ||
+      endpoint.includes('/auth/refresh') ||
+      endpoint.includes('/auth/logout');
+
+    if (response.status === 401 && !_retry && !isAuthRoute) {
+      const newToken = await attemptSilentRefresh();
+      if (newToken) {
+        return apiClient<T>(endpoint, {
+          ...options,
+          _retry: true,
+        });
+      }
+    }
+
     let errorData: ApiErrorResponse | null = null;
     let errorMessage = `Request failed with status ${response.status}`;
 
@@ -137,12 +196,7 @@ export async function apiClient<T>(
       errorMessage = response.statusText || errorMessage;
     }
 
-    if (
-      response.status === 401 &&
-      !endpoint.includes('/auth/login') &&
-      !endpoint.includes('/auth/logout') &&
-      !endpoint.includes('/auth/register')
-    ) {
+    if (response.status === 401 && !isAuthRoute) {
       clearStoredToken();
       if (onUnauthorizedCallback) {
         onUnauthorizedCallback();

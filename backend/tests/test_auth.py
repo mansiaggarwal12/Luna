@@ -259,9 +259,9 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
         login_res = self.client.post("/api/v1/auth/login", json=reg_payload)
         self.assertEqual(login_res.status_code, 200)
         self.assertIn("access_token", login_res.json())
-        self.assertIn("refresh_token", login_res.cookies)
+        self.assertIn("luna_refresh_token", login_res.cookies)
 
-        old_refresh_cookie = login_res.cookies.get("refresh_token")
+        old_refresh_cookie = login_res.cookies.get("luna_refresh_token")
         self.assertTrue(bool(old_refresh_cookie))
 
         # 2. Call /refresh with the cookie
@@ -269,7 +269,7 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
         self.assertEqual(refresh_res.status_code, 200)
         new_token = refresh_res.json().get("access_token")
         self.assertTrue(bool(new_token))
-        new_refresh_cookie = refresh_res.cookies.get("refresh_token")
+        new_refresh_cookie = refresh_res.cookies.get("luna_refresh_token")
         self.assertTrue(bool(new_refresh_cookie))
         # Verify rotation changed the cookie
         self.assertNotEqual(old_refresh_cookie, new_refresh_cookie)
