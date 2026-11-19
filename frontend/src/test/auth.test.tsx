@@ -11,6 +11,7 @@ import { RegisterForm } from '../features/auth/RegisterForm';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { DashboardPage } from '../pages/DashboardPage';
+import { AppLayout } from '../components/layout/AppLayout';
 import { loginSchema, registerSchema } from '../features/auth/auth.types';
 import { setStoredToken, getStoredToken, clearStoredToken } from '../api/client';
 
@@ -403,7 +404,9 @@ describe('Authentication Session and Routing Flows', () => {
     renderWithProviders(
       <Routes>
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
         </Route>
         <Route path="/login" element={<div>Logged Out Login View</div>} />
       </Routes>,

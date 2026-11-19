@@ -19,7 +19,6 @@ import { getPredictions } from '../api/predictions';
 import type { Cycle } from '../types/cycles';
 import type { PredictionResponse } from '../types/predictions';
 import { Button } from '../components/ui/Button';
-import { AppShell } from '../components/layout/AppShell';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -66,8 +65,7 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <AppShell>
-      <div className="space-y-8 animate-in fade-in duration-200">
+    <div className="space-y-8 animate-in fade-in duration-200">
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200/80 pb-6 dark:border-slate-800">
         <div className="space-y-1">
@@ -425,7 +423,6 @@ export const DashboardPage: React.FC = () => {
         )}
       </section>
     </div>
-  </AppShell>
   );
 };
 
