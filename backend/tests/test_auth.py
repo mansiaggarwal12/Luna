@@ -250,6 +250,90 @@ class TestLunaAuthenticationPhase4(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"status": "ok"})
 
+    def test_14_refresh_token_flow_and_rotation(self):
+        """Login issues HttpOnly refresh cookie; /refresh rotates token and sets new cookie."""
+        # 1. Register and login
+        reg_payload = {"email": "refresh_user@example.com", "password": "Password123!"}
+        self.client.post("/api/v1/auth/register", json=reg_payload)
+
+        login_res = self.client.post("/api/v1/auth/login", json=reg_payload)
+        self.assertEqual(login_res.status_code, 200)
+        self.assertIn("access_token", login_res.json())
+        self.assertIn("refresh_token", login_res.cookies)
+
+        old_refresh_cookie = login_res.cookies.get("refresh_token")
+        self.assertTrue(bool(old_refresh_cookie))
+
+        # 2. Call /refresh with the cookie
+        refresh_res = self.client.post("/api/v1/auth/refresh")
+        self.assertEqual(refresh_res.status_code, 200)
+        new_token = refresh_res.json().get("access_token")
+        self.assertTrue(bool(new_token))
+        new_refresh_cookie = refresh_res.cookies.get("refresh_token")
+        self.assertTrue(bool(new_refresh_cookie))
+        # Verify rotation changed the cookie
+        self.assertNotEqual(old_refresh_cookie, new_refresh_cookie)
+
+    def test_15_logout_revokes_refresh_token(self):
+        """Logout clears the refresh cookie and revokes the token in PostgreSQL."""
+        reg_payload = {"email": "logout_user@example.com", "password": "Password123!"}
+        self.client.post("/api/v1/auth/register", json=reg_payload)
+
+        login_res = self.client.post("/api/v1/auth/login", json=reg_payload)
+        self.assertEqual(login_res.status_code, 200)
+
+        # Logout
+        logout_res = self.client.post("/api/v1/auth/logout")
+        self.assertEqual(logout_res.status_code, 200)
+
+        # Attempting refresh after logout fails with 401
+        post_logout_refresh = self.client.post("/api/v1/auth/refresh")
+        self.assertEqual(post_logout_refresh.status_code, 401)
+
+    def test_16_data_export(self):
+        """GET /api/v1/auth/export returns complete structured data export."""
+        reg_payload = {"email": "export_user@example.com", "password": "Password123!"}
+        reg_res = self.client.post("/api/v1/auth/register", json=reg_payload)
+        user_id = reg_res.json()["id"]
+
+        login_res = self.client.post("/api/v1/auth/login", json=reg_payload)
+        token = login_res.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        export_res = self.client.get("/api/v1/auth/export", headers=headers)
+        self.assertEqual(export_res.status_code, 200)
+        export_data = export_res.json()
+        self.assertIn("user", export_data)
+        self.assertEqual(export_data["user"]["email"], "export_user@example.com")
+        self.assertIn("cycles", export_data)
+        self.assertIn("predictions", export_data)
+        self.assertIn("feedbacks", export_data)
+        self.assertIn("exported_at", export_data)
+
+    def test_17_account_deletion_cascades(self):
+        """DELETE /api/v1/auth/me deletes user and cascades to cycles, predictions, and tokens."""
+        reg_payload = {"email": "delete_user@example.com", "password": "Password123!"}
+        reg_res = self.client.post("/api/v1/auth/register", json=reg_payload)
+        user_id = uuid.UUID(reg_res.json()["id"])
+
+        login_res = self.client.post("/api/v1/auth/login", json=reg_payload)
+        token = login_res.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Add a cycle
+        self.client.post(
+            "/api/v1/cycles",
+            json={"user_id": str(user_id), "cycle_number": 1, "cycle_length": 29.0},
+            headers=headers,
+        )
+
+        # Delete account
+        del_res = self.client.delete("/api/v1/auth/me", headers=headers)
+        self.assertEqual(del_res.status_code, 200)
+
+        # Confirm user is removed from database
+        self.assertIsNone(self.session.get(User, user_id))
+
 
 if __name__ == "__main__":
     unittest.main()

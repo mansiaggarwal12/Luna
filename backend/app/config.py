@@ -7,7 +7,7 @@ and production-mode secret validation.
 
 import os
 import logging
-from typing import List
+from typing import List, Optional
 
 logger = logging.getLogger("luna.config")
 
@@ -26,27 +26,52 @@ class Settings:
         # Allowed CORS origins
         # Default to Vite development server URLs, avoiding allow_origins=["*"]
         _default_origins = "http://localhost:5173,http://127.0.0.1:5173"
-        raw_origins = os.getenv("LUNA_ALLOWED_ORIGINS", _default_origins)
+        raw_origins = os.getenv("CORS_ORIGINS") or os.getenv("LUNA_ALLOWED_ORIGINS", _default_origins)
         self.ALLOWED_ORIGINS: List[str] = [
             origin.strip()
             for origin in raw_origins.split(",")
             if origin.strip()
         ]
 
-        # Database connection URLs (never hardcode production credentials)
-        self.DATABASE_URL: str = os.getenv(
+        # Database connection URLs (normalize postgres:// and postgresql:// to postgresql+psycopg://)
+        db_url_raw = os.getenv(
             "DATABASE_URL",
             "postgresql+psycopg://postgres@127.0.0.1:5432/luna_db",
         )
-        self.TEST_DATABASE_URL: str = os.getenv(
+        if db_url_raw.startswith("postgres://"):
+            db_url_raw = "postgresql+psycopg://" + db_url_raw[len("postgres://"):]
+        elif db_url_raw.startswith("postgresql://") and not db_url_raw.startswith("postgresql+"):
+            db_url_raw = "postgresql+psycopg://" + db_url_raw[len("postgresql://"):]
+        self.DATABASE_URL: str = db_url_raw
+
+        test_db_url_raw = os.getenv(
             "TEST_DATABASE_URL",
             "postgresql+psycopg://postgres@127.0.0.1:5432/luna_test",
         )
+        if test_db_url_raw.startswith("postgres://"):
+            test_db_url_raw = "postgresql+psycopg://" + test_db_url_raw[len("postgres://"):]
+        elif test_db_url_raw.startswith("postgresql://") and not test_db_url_raw.startswith("postgresql+"):
+            test_db_url_raw = "postgresql+psycopg://" + test_db_url_raw[len("postgresql://"):]
+        self.TEST_DATABASE_URL: str = test_db_url_raw
 
-        # JWT Authentication Configuration
-        self.JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", INSECURE_DEV_SECRET)
+        # JWT Authentication & Session Configuration (support both JWT_SECRET and JWT_SECRET_KEY)
+        self.JWT_SECRET_KEY: str = (
+            os.getenv("JWT_SECRET")
+            or os.getenv("JWT_SECRET_KEY")
+            or INSECURE_DEV_SECRET
+        )
         self.JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
         self.ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+        self.REFRESH_TOKEN_EXPIRE_DAYS: int = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
+        
+        # Cookie Security Settings
+        self.COOKIE_SECURE: bool = os.getenv("COOKIE_SECURE", "false").lower() in ("true", "1") or self.is_production
+        self.COOKIE_SAMESITE: str = os.getenv("COOKIE_SAMESITE", "lax").lower()
+
+        # Rate Limiting Configuration (supports Redis or fallback to in-memory)
+        self.REDIS_URL: Optional[str] = os.getenv("REDIS_URL", None)
+        self.RATE_LIMIT_LOGIN: str = os.getenv("RATE_LIMIT_LOGIN", "5/minute")
+        self.RATE_LIMIT_REGISTER: str = os.getenv("RATE_LIMIT_REGISTER", "3/minute")
 
         # Connection Pool Settings
         self.DB_POOL_SIZE: int = int(os.getenv("DB_POOL_SIZE", "5"))

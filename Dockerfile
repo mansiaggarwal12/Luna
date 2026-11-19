@@ -29,5 +29,5 @@ USER appuser
 
 EXPOSE 8000
 
-# Run Uvicorn in production mode without hot-reloading
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# Run Uvicorn in production mode without hot-reloading (respecting dynamic PORT environment variable)
+CMD ["sh", "-c", "uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 2"]

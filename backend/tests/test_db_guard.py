@@ -105,7 +105,7 @@ class TestDatabaseGuard(unittest.TestCase):
         mock_session.get_bind.return_value = mock_bind
 
         truncate_test_tables(mock_session)
-        self.assertEqual(mock_session.query.call_count, 4)
+        self.assertEqual(mock_session.query.call_count, 5)
         self.assertTrue(mock_session.commit.called)
 
 

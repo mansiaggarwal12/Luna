@@ -1,7 +1,21 @@
 # LUNA — Empirical Menstrual Cycle & Ovulation Prediction Engine
 
+[![CI](https://github.com/placeholder-user/luna/actions/workflows/ci.yml/badge.svg)](https://github.com/placeholder-user/luna/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/)
+[![Node.js 20](https://img.shields.io/badge/node-20.x-green.svg)](https://nodejs.org/)
+[![React 19](https://img.shields.io/badge/react-19.2-cyan.svg)](https://react.dev/)
+
 > **Non-Clinical Disclaimer**  
 > LUNA is a personal cycle tracking and statistical estimation engine. Predictions and intervals are empirical estimates based on historical observations and population priors. **LUNA is not a medical device, diagnostic system, fertility guarantee, or contraceptive method.** Never use LUNA for family planning, natural contraception, or medical decision-making.
+
+---
+
+## Live Demonstration
+
+* **Live Frontend Web Application**: [https://luna-frontend.onrender.com](https://luna-frontend.onrender.com) *(Configure your Render URL)*
+* **Interactive OpenAPI Documentation**: [https://luna-backend.onrender.com/docs](https://luna-backend.onrender.com/docs)
+* **Backend Health Check**: [https://luna-backend.onrender.com/health](https://luna-backend.onrender.com/health)
 
 ---
 
@@ -13,8 +27,9 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
 * **Frozen ML Inference Pipeline**: Research experiments (00–10) are permanently frozen into a deterministic inference engine (`ml/`).
 * **Calibrated Uncertainty**: Multi-level conformal prediction intervals (80%, 90%, 95%) with adaptive maturity conditioning ($t=1$, $t=2$, $t=3$, $t \ge 4$).
 * **Joint Phase Coherence**: Simultaneous cycle-ovulation prediction regions constrained by the physiological day-count identity ($\text{cycle\_length} - \text{ovulation\_day} \ge 1.0\text{d}$).
-* **Horizontally Isolated Multi-Tenant Backend**: FastAPI REST backend with JWT authentication, bcrypt password hashing, and object-level authorization.
+* **Hardened Multi-Tenant Security**: FastAPI backend with short-lived JWT access tokens, HttpOnly/SameSite refresh cookie rotation, instant revocation, and `slowapi` rate limiting.
 * **Continuous Feedback & Read-Only Observability**: Post-prediction retrospective outcome tracking and an evaluation dashboard computing empirical coverage and error metrics without online retraining.
+* **Automated CI/CD**: End-to-end GitHub Actions workflow validating ML inference, database migrations, backend integration tests with PostgreSQL, frontend tests, and production builds.
 
 ---
 
@@ -22,13 +37,13 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite, TailwindCSS, TanStack Query v5, Axios, Lucide React |
-| **Frontend Testing** | Vitest, React Testing Library, JSDOM |
-| **Backend** | Python 3.12 / 3.13, FastAPI, Uvicorn, Pydantic v2, PyJWT, Bcrypt |
+| **Frontend** | React 19, TypeScript, Vite, TailwindCSS, TanStack Query v5, Lucide React, Zod |
+| **Frontend Testing** | Vitest, React Testing Library, JSDOM (7 suites, 88 test cases) |
+| **Backend** | Python 3.12 / 3.13, FastAPI, Uvicorn, Pydantic v2, PyJWT, Passlib (Bcrypt), Slowapi |
 | **Persistence** | PostgreSQL 16, SQLAlchemy 2.0 (declarative), Psycopg 3, Alembic |
-| **Backend Testing** | Python `unittest`, FastAPI `TestClient`, Starlette Test Suite |
+| **Backend Testing** | Python `unittest`, FastAPI `TestClient`, Starlette Test Suite, db_guard |
 | **ML & Data** | NumPy, SciPy, Scikit-learn, LightGBM (research exploration) |
-| **Infrastructure** | Docker, Docker Compose, Nginx Alpine, Multi-stage builds |
+| **Infrastructure & CI** | Docker, Docker Compose, Nginx Alpine, GitHub Actions, Render Blueprint (`render.yaml`) |
 
 ---
 
@@ -40,15 +55,15 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
                                  │       (Multi-Page App Shell & Routing)       │
                                  └──────────────────────┬───────────────────────┘
                                                         │ HTTP / JSON
-                                                        │ Bearer JWT (HS256)
+                                                        │ Bearer JWT + HttpOnly Cookie
                                                         ▼
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
 │                                       FastAPI Backend Layer                                      │
 │                                                                                                  │
-│   RequestIdMiddleware ──► CORS Middleware ──► Structured Logging ──► Exception Handlers          │
+│   RequestId ──► CORS Middleware ──► Slowapi Limiter ──► Structured Logs ──► Exception Handlers   │
 │                                                                                                  │
 │   API Routes:                                                                                    │
-│   ├── /api/v1/auth         (Register, Login, Me)                                                 │
+│   ├── /api/v1/auth         (Register, Login, Refresh, Logout, Me, Export)                        │
 │   ├── /api/v1/cycles       (Create Cycle, Get Cycle History)                                     │
 │   ├── /api/v1/predictions  (Generate Prediction, Get History, Single Fetch, Submit Feedback)     │
 │   ├── /api/v1/evaluation   (Aggregate Read-Only Accuracy & Empirical Coverage)                  │
@@ -64,8 +79,9 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
                 │  - cycles                     │          │  - Conformal Quantiles (05B)  │
                 │  - predictions                │          │  - Historical EDO Mean (06C)  │
                 │  - prediction_feedback        │          │  - Phase Coherence (09C)      │
-                │  - alembic_version            │          │  - Frozen JSON Artifacts      │
-                └───────────────────────────────┘          └───────────────────────────────┘
+                │  - refresh_tokens             │          │  - Frozen JSON Artifacts      │
+                │  - alembic_version            │          └───────────────────────────────┘
+                └───────────────────────────────┘
 ```
 
 ---
@@ -74,21 +90,28 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
 
 ```text
 luna/
+├── .github/                       # GitHub Actions CI/CD workflows
+│   └── workflows/ci.yml           # Automated ML, backend (Postgres 16), and frontend verification
 ├── alembic/                       # Database migration scripts and environment
-│   ├── versions/                  # Revision versions (001_initial_schema, 002_auth, 003_idx)
+│   ├── versions/                  # Revision versions (001_schema, 002_auth, 003_idx, 004_refresh_tokens)
 │   └── env.py                     # Dynamic migration connection configuration
 ├── backend/                       # FastAPI application & test suites
 │   ├── app/
 │   │   ├── api/routes/            # REST endpoints (auth, cycles, predictions, evaluation, health)
-│   │   ├── core/                  # Security (bcrypt, JWT), logging, middleware
+│   │   ├── core/                  # Security (bcrypt, JWT), slowapi rate limiter, logging, middleware
 │   │   ├── db/                    # SQLAlchemy models, session lifecycle, connection pooling
 │   │   ├── schemas/               # Pydantic v2 validation models
 │   │   └── services/              # Domain logic (prediction, auth, cycle, evaluation)
-│   └── tests/                     # 99 integration and regression tests
-├── docs/                          # In-depth architectural & empirical documentation
+│   └── tests/                     # Integration, regression, and security tests (db_guard isolated)
+├── docs/                          # In-depth architectural, deployment, security & empirical documentation
+│   ├── architecture.md            # Complete multi-tier architecture & data flows
+│   ├── deployment.md              # Cloud deployment guide (Render, Railway, VPS)
+│   ├── security.md                # Threat model, token rotation, rate limiting, data privacy
+│   ├── testing.md                 # Full test suite execution & isolation guide
+│   └── environment_variables.md   # Exhaustive configuration reference
 ├── experiments/                   # Jupyter notebooks and outputs for Experiments 00–10
 ├── frontend/                      # React 19 + TypeScript SPA
-│   ├── src/                       # Components, pages, hooks, services, context, tests
+│   ├── src/                       # Components, pages, hooks, services, context, tests (88 Vitest tests)
 │   ├── Dockerfile                 # Multi-stage production Nginx container build
 │   └── package.json               # NPM dependency manifests
 ├── ml/                            # Frozen ML research models & inference engine
@@ -103,6 +126,7 @@ luna/
 ├── alembic.ini                    # Alembic migration configuration
 ├── docker-compose.yml             # Local production orchestration (DB, API, SPA)
 ├── Dockerfile                     # Multi-stage production FastAPI container build
+├── render.yaml                    # One-click Render Infrastructure as Code Blueprint
 └── requirements.txt               # Backend Python dependencies
 ```
 
@@ -267,22 +291,26 @@ npm run build
 
 ## 10. API Overview
 
-All protected endpoints require HTTP Header `Authorization: Bearer <token>`.
+All protected endpoints require HTTP Header `Authorization: Bearer <token>`. Session endpoints utilize HttpOnly, SameSite cookies.
 
-| Method | Endpoint | Description | Auth Required |
+| Method | Endpoint | Description | Auth / Security |
 | :--- | :--- | :--- | :---: |
-| `GET` | `/health` | Application liveness probe | No |
-| `GET` | `/health/ready`, `/ready` | Database connection readiness probe | No |
-| `POST` | `/api/v1/auth/register` | Create account (`email`, `password`) | No |
-| `POST` | `/api/v1/auth/login` | Authenticate user & receive JWT token | No |
-| `GET` | `/api/v1/auth/me` | Fetch authenticated identity | Yes |
-| `POST` | `/api/v1/cycles` | Log completed cycle observation | Yes |
-| `GET` | `/api/v1/cycles/{user_id}` | Fetch cycle history ordered by cycle number | Yes |
+| `GET` | `/health` | Application liveness probe | Public |
+| `GET` | `/health/ready`, `/ready` | Database connection readiness probe | Public |
+| `POST` | `/api/v1/auth/register` | Create account (`email`, `password`) | Public (Rate limited: 3/min) |
+| `POST` | `/api/v1/auth/login` | Authenticate user, receive JWT & HttpOnly refresh cookie | Public (Rate limited: 5/min) |
+| `POST` | `/api/v1/auth/refresh` | Rotate refresh token & issue new access token | HttpOnly Cookie |
+| `POST` | `/api/v1/auth/logout` | Revoke session in database & clear cookie | HttpOnly Cookie |
+| `GET` | `/api/v1/auth/me` | Fetch authenticated user profile | Bearer JWT |
+| `GET` | `/api/v1/auth/export` | Export complete personal data archive (GDPR compliance) | Bearer JWT |
+| `DELETE` | `/api/v1/auth/me` | Permanently delete account and cascade all data | Bearer JWT |
+| `POST` | `/api/v1/cycles` | Log completed cycle observation | Bearer JWT |
+| `GET` | `/api/v1/cycles/{user_id}` | Fetch cycle history ordered by cycle number | Bearer JWT |
 | `POST` | `/api/v1/predictions` | Generate & persist next-cycle prediction | Optional* |
-| `GET` | `/api/v1/predictions/{user_id}` | Fetch historical prediction records | Yes |
-| `GET` | `/api/v1/predictions/{user_id}/{prediction_id}` | Fetch specific prediction record | Yes |
-| `POST` | `/api/v1/predictions/{prediction_id}/feedback` | Log actual observed cycle outcome | Yes |
-| `GET` | `/api/v1/evaluation/{user_id}` | Retrieve aggregated metrics & scatter data | Yes |
+| `GET` | `/api/v1/predictions/{user_id}` | Fetch historical prediction records | Bearer JWT |
+| `GET` | `/api/v1/predictions/{user_id}/{prediction_id}` | Fetch specific prediction record | Bearer JWT |
+| `POST` | `/api/v1/predictions/{prediction_id}/feedback` | Log actual observed cycle outcome | Bearer JWT |
+| `GET` | `/api/v1/evaluation/{user_id}` | Retrieve aggregated metrics & scatter data | Bearer JWT |
 
 *\*`POST /api/v1/predictions` supports both authenticated database-backed execution and stateless in-memory execution.*
 

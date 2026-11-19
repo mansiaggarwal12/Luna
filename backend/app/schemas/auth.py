@@ -6,7 +6,7 @@ and authenticated identity representation.
 """
 
 import uuid
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
@@ -67,3 +67,20 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class MessageResponse(BaseModel):
+    """Generic status or confirmation message response."""
+    detail: str = Field(..., description="Status explanation message.")
+
+
+class DataExportResponse(BaseModel):
+    """Complete GDPR-aligned personal health and prediction data export payload."""
+    user_id: uuid.UUID
+    email: Optional[str]
+    account_created_at: datetime
+    export_timestamp: datetime
+    cycles_count: int
+    predictions_count: int
+    cycles: List[Dict[str, Any]]
+    predictions: List[Dict[str, Any]]

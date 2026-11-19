@@ -30,10 +30,13 @@ services:
     environment:
       APP_ENV: production
       ENVIRONMENT: production
-      DATABASE_URL: postgresql+psycopg://postgres:password@db:5432/luna_db
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-luna_db}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       LUNA_ALLOWED_ORIGINS: ${LUNA_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:80}
     depends_on:
       db:

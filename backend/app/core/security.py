@@ -6,6 +6,8 @@ via PyJWT with HMAC-SHA256 signatures.
 """
 
 import uuid
+import secrets
+import hashlib
 from typing import Optional, Dict, Any
 from datetime import datetime, timedelta, timezone
 import jwt
@@ -91,3 +93,20 @@ def decode_access_token(token: str) -> Dict[str, Any]:
         settings.JWT_SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
     )
+
+
+def generate_refresh_token() -> str:
+    """
+    Generate an unguessable high-entropy URL-safe random string for refresh tokens.
+    Provides 256 bits of entropy.
+    """
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    """
+    Compute a SHA-256 cryptographic digest of a token string.
+    Ensures refresh tokens are stored in the database in hashed form only.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+

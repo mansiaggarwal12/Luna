@@ -40,7 +40,12 @@ target_metadata = Base.metadata
 
 def get_url() -> str:
     """Resolve database connection URL from environment, then settings."""
-    return os.getenv("DATABASE_URL", settings.DATABASE_URL)
+    url = os.getenv("DATABASE_URL", settings.DATABASE_URL)
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""

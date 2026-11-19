@@ -9,6 +9,7 @@ from .user import User
 from .cycle import Cycle
 from .prediction import Prediction
 from .prediction_feedback import PredictionFeedback
+from .refresh_token import RefreshToken
 
 __all__ = [
     "Base",
@@ -17,4 +18,5 @@ __all__ = [
     "Cycle",
     "Prediction",
     "PredictionFeedback",
+    "RefreshToken",
 ]

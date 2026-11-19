@@ -2,7 +2,8 @@
  * LUNA Centralized API Client
  *
  * Handles base URL configuration, bearer token injection, JSON serialization,
- * request timeouts, and structured HTTP error responses.
+ * request timeouts, HttpOnly cookie credentials, silent token refresh,
+ * and structured HTTP error responses.
  */
 
 import type { ApiErrorResponse } from '../types/auth';
@@ -53,6 +54,7 @@ export function setOnUnauthorizedCallback(callback: (() => void) | null): void {
   onUnauthorizedCallback = callback;
 }
 
+// Environment-based API Base URL
 export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
   'http://127.0.0.1:8000';
@@ -105,6 +107,7 @@ export async function apiClient<T>(
   try {
     response = await fetch(url, {
       ...restOptions,
+      credentials: 'include', // Include HttpOnly cookies across same/cross-origin requests
       headers: requestHeaders,
       signal: controller.signal,
     });
@@ -131,11 +134,15 @@ export async function apiClient<T>(
         errorMessage = errorData.detail.map((d) => d.msg).join(', ');
       }
     } catch {
-      // Non-JSON response body
       errorMessage = response.statusText || errorMessage;
     }
 
-    if (response.status === 401) {
+    if (
+      response.status === 401 &&
+      !endpoint.includes('/auth/login') &&
+      !endpoint.includes('/auth/logout') &&
+      !endpoint.includes('/auth/register')
+    ) {
       clearStoredToken();
       if (onUnauthorizedCallback) {
         onUnauthorizedCallback();
@@ -145,7 +152,6 @@ export async function apiClient<T>(
     throw new ApiClientError(response.status, errorMessage, errorData);
   }
 
-  // Parse JSON or return empty if 204
   if (response.status === 204) {
     return {} as T;
   }

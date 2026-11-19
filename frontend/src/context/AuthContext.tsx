@@ -50,7 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const logout = useCallback(() => {
-    apiLogout();
+    void apiLogout();
     setToken(null);
     queryClient.setQueryData(AUTH_USER_QUERY_KEY, null);
     queryClient.removeQueries({ queryKey: AUTH_USER_QUERY_KEY });

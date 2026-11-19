@@ -12,6 +12,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from slowapi.errors import RateLimitExceeded
+from backend.app.core.limiter import limiter, rate_limit_exceeded_handler
 from backend.app.config import settings
 from backend.app.core.logging import setup_logging
 from backend.app.middleware.request_id import RequestIdMiddleware, get_current_request_id
@@ -46,6 +48,10 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+# Attach SlowAPI rate limiter to application state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Middleware Pipeline

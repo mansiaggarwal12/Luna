@@ -18,7 +18,7 @@ from sqlalchemy.engine.url import make_url, URL
 from sqlalchemy.orm import Session
 
 from backend.app.config import settings
-from backend.app.db.models import User, Cycle, Prediction, PredictionFeedback
+from backend.app.db.models import User, Cycle, Prediction, PredictionFeedback, RefreshToken
 
 DEV_DB_NAME = "luna_db"
 REQUIRED_TEST_DB_NAME = "luna_test"
@@ -133,6 +133,7 @@ def truncate_test_tables(session: Session) -> None:
             f"Table truncation is strictly prohibited on any database other than '{REQUIRED_TEST_DB_NAME}'!"
         )
 
+    session.query(RefreshToken).delete()
     session.query(PredictionFeedback).delete()
     session.query(Prediction).delete()
     session.query(Cycle).delete()
