@@ -9,7 +9,7 @@ import { CycleForm } from '../features/cycles/CycleForm';
 import { CycleHistory } from '../features/cycles/CycleHistory';
 import { DashboardPage } from '../pages/DashboardPage';
 import { cycleFormSchema } from '../features/cycles/cycle.types';
-import { createCycle, getCycles } from '../api/cycles';
+import { createCycle, getCycles, updateCycle, deleteCycle } from '../api/cycles';
 import { setStoredToken } from '../api/client';
 import type { Cycle } from '../types/cycles';
 
@@ -129,6 +129,48 @@ describe('Cycle API Client', () => {
     expect(init.headers['Authorization']).toBe('Bearer test-token-jwt');
     expect(result.length).toBe(2);
   });
+
+  it('updateCycle sends PUT to /api/v1/cycles/{cycleId} with Authorization and payload', async () => {
+    setStoredToken('test-token-jwt');
+
+    const updatedCycle = { ...mockCycles[0], cycle_length: 30.0 };
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => updatedCycle,
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const updatePayload = { cycle_length: 30.0 };
+    const result = await updateCycle('c1', updatePayload);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toContain('/api/v1/cycles/c1');
+    expect(init.method).toBe('PUT');
+    expect(init.headers['Authorization']).toBe('Bearer test-token-jwt');
+    expect(JSON.parse(init.body as string)).toEqual(updatePayload);
+    expect(result.cycle_length).toBe(30.0);
+  });
+
+  it('deleteCycle sends DELETE to /api/v1/cycles/{cycleId} with Authorization', async () => {
+    setStoredToken('test-token-jwt');
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: async () => ({}),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await deleteCycle('c1');
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toContain('/api/v1/cycles/c1');
+    expect(init.method).toBe('DELETE');
+    expect(init.headers['Authorization']).toBe('Bearer test-token-jwt');
+  });
 });
 
 describe('Cycle Zod Validation Schema', () => {
@@ -219,6 +261,24 @@ describe('CycleCard Component', () => {
     expect(screen.getByText('Cycle #2')).toBeInTheDocument();
     expect(screen.getByText('30.5')).toBeInTheDocument();
     expect(screen.getByText('Menses: Not logged')).toBeInTheDocument();
+  });
+
+  it('renders edit and delete buttons and triggers callbacks when clicked', () => {
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    render(<CycleCard cycle={mockCycles[0]} onEdit={onEdit} onDelete={onDelete} />);
+
+    const editBtn = screen.getByRole('button', { name: /Edit/i });
+    const deleteBtn = screen.getByRole('button', { name: /Delete/i });
+
+    expect(editBtn).toBeInTheDocument();
+    expect(deleteBtn).toBeInTheDocument();
+
+    fireEvent.click(editBtn);
+    expect(onEdit).toHaveBeenCalledWith(mockCycles[0]);
+
+    fireEvent.click(deleteBtn);
+    expect(onDelete).toHaveBeenCalledWith(mockCycles[0]);
   });
 });
 

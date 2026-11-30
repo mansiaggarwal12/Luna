@@ -51,6 +51,40 @@ class CycleCreateRequest(BaseModel):
     )
 
 
+class CycleUpdateRequest(BaseModel):
+    """
+    Request model for updating an existing historical menstrual cycle observation.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    cycle_number: Optional[int] = Field(
+        default=None,
+        gt=0,
+        description="Sequential 1-based index of the cycle. Must be unique per user.",
+        examples=[1],
+    )
+    cycle_length: Optional[float] = Field(
+        default=None,
+        description="Total completed cycle duration in days (supported bounds: 14.0d - 70.0d).",
+        examples=[28.0],
+    )
+    ovulation_day: Optional[float] = Field(
+        default=None,
+        description="Monitor-estimated day of ovulation (EDO) in days from cycle onset, if logged.",
+        examples=[14.0],
+    )
+    menses_length: Optional[float] = Field(
+        default=None,
+        description="Duration of menses bleeding in days, if logged.",
+        examples=[5.0],
+    )
+    start_date: Optional[date] = Field(
+        default=None,
+        description="Optional date for cycle onset.",
+        examples=["2026-01-01"],
+    )
+
+
 class CycleResponse(BaseModel):
     """
     Response model representing a persisted cycle observation.

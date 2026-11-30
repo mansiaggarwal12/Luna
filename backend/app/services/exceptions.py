@@ -23,6 +23,12 @@ class DuplicateCycleError(Exception):
         super().__init__(message)
 
 
+class CycleNotFoundError(Exception):
+    """Raised when a requested cycle observation is not found."""
+    def __init__(self, message: str = "Cycle observation not found."):
+        super().__init__(message)
+
+
 class DuplicateFeedbackError(Exception):
     """Raised when feedback has already been submitted for a prediction."""
     def __init__(self, message: str = "Feedback has already been recorded for this prediction."):

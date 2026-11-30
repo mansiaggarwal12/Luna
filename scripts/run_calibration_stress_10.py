@@ -771,6 +771,7 @@ def main():
 
     # Step 5: Generate 6 stress test visualizations
     generate_visualizations(df, results_main_df, strat_df, diag_df)
+    
 
     print("\n" + "=" * 80)
     print("LUNA EXPERIMENT 10 EXECUTION COMPLETED SUCCESSFULLY")

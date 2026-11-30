@@ -29,6 +29,7 @@ from backend.app.services.exceptions import (
     DuplicateFeedbackError,
     FeedbackNotFoundError,
     OwnershipError,
+    CycleNotFoundError,
 )
 from ml.validation import ValidationError
 
@@ -64,7 +65,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
     expose_headers=["X-Request-ID"],
 )
@@ -129,6 +130,18 @@ async def duplicate_cycle_exception_handler(
     """Translate duplicate cycle number exceptions into HTTP 409 Conflict."""
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
+        content={"detail": str(exc)},
+        headers=_get_headers(request),
+    )
+
+
+@app.exception_handler(CycleNotFoundError)
+async def cycle_not_found_exception_handler(
+    request: Request, exc: CycleNotFoundError
+) -> JSONResponse:
+    """Translate cycle not found exceptions into HTTP 404 Not Found."""
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
         content={"detail": str(exc)},
         headers=_get_headers(request),
     )

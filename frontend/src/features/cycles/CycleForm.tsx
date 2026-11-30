@@ -2,22 +2,24 @@ import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Info, Check } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { createCycle } from '../../api/cycles';
+import { createCycle, updateCycle } from '../../api/cycles';
 import { ApiClientError } from '../../api/client';
 import { cycleFormSchema } from './cycle.types';
-import type { Cycle } from '../../types/cycles';
+import type { Cycle, CycleCreateRequest, CycleUpdateRequest } from '../../types/cycles';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 
 interface CycleFormProps {
   existingCycles?: Cycle[];
+  cycleToEdit?: Cycle;
   onSuccess: () => void;
   onCancel?: () => void;
 }
 
 export const CycleForm: React.FC<CycleFormProps> = ({
   existingCycles = [],
+  cycleToEdit,
   onSuccess,
   onCancel,
 }) => {
@@ -32,20 +34,39 @@ export const CycleForm: React.FC<CycleFormProps> = ({
   );
   const defaultCycleNumber = maxCycleNum > 0 ? maxCycleNum + 1 : 1;
 
-  const [cycleNumber, setCycleNumber] = useState<string>(String(defaultCycleNumber));
-  const [cycleLength, setCycleLength] = useState<string>('28.0');
-  const [ovulationDay, setOvulationDay] = useState<string>('');
-  const [mensesLength, setMensesLength] = useState<string>('');
-  const [startDate, setStartDate] = useState<string>('');
+  const [cycleNumber, setCycleNumber] = useState<string>(
+    cycleToEdit ? String(cycleToEdit.cycle_number) : String(defaultCycleNumber)
+  );
+  const [cycleLength, setCycleLength] = useState<string>(
+    cycleToEdit ? String(cycleToEdit.cycle_length) : '28.0'
+  );
+  const [ovulationDay, setOvulationDay] = useState<string>(
+    cycleToEdit?.ovulation_day !== null && cycleToEdit?.ovulation_day !== undefined
+      ? String(cycleToEdit.ovulation_day)
+      : ''
+  );
+  const [mensesLength, setMensesLength] = useState<string>(
+    cycleToEdit?.menses_length !== null && cycleToEdit?.menses_length !== undefined
+      ? String(cycleToEdit.menses_length)
+      : ''
+  );
+  const [startDate, setStartDate] = useState<string>(cycleToEdit?.start_date || '');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
   const mutation = useMutation({
-    mutationFn: createCycle,
+    mutationFn: (payload: { type: 'create'; data: CycleCreateRequest } | { type: 'update'; cycleId: string; data: CycleUpdateRequest }) => {
+      if (payload.type === 'update') {
+        return updateCycle(payload.cycleId, payload.data);
+      }
+      return createCycle(payload.data);
+    },
     onSuccess: () => {
       if (user?.id) {
         queryClient.invalidateQueries({ queryKey: ['cycles', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['predictions', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['evaluation', user.id] });
       }
       onSuccess();
     },
@@ -56,11 +77,11 @@ export const CycleForm: React.FC<CycleFormProps> = ({
         } else if (err.status === 422) {
           setServerError(err.message || 'Observation data is outside supported quality boundaries.');
         } else if (err.status === 403) {
-          setServerError('Access denied: cannot log cycle for another user.');
+          setServerError('Access denied: cannot modify cycles for another user.');
         } else if (err.status === 0) {
           setServerError('Unable to connect to the LUNA server. Please check your connection.');
         } else {
-          setServerError(err.message || 'Failed to record cycle. Please try again.');
+          setServerError(err.message || 'Failed to save cycle. Please try again.');
         }
       } else {
         setServerError('An unexpected error occurred while saving the cycle.');
@@ -80,7 +101,9 @@ export const CycleForm: React.FC<CycleFormProps> = ({
 
     // Check duplicate cycle number warning
     const parsedCycleNum = parseInt(cycleNumber, 10);
-    const isDuplicate = safeCycles.some((c) => c.cycle_number === parsedCycleNum);
+    const isDuplicate = safeCycles.some(
+      (c) => c.cycle_number === parsedCycleNum && (!cycleToEdit || c.id !== cycleToEdit.id)
+    );
     if (isDuplicate) {
       setErrors((prev) => ({
         ...prev,
@@ -110,20 +133,43 @@ export const CycleForm: React.FC<CycleFormProps> = ({
 
     const validData = validationResult.data;
 
-    mutation.mutate({
-      user_id: user.id,
-      cycle_number: validData.cycle_number,
-      cycle_length: validData.cycle_length,
-      ovulation_day:
-        validData.ovulation_day !== undefined && validData.ovulation_day !== null && validData.ovulation_day !== ''
-          ? Number(validData.ovulation_day)
-          : null,
-      menses_length:
-        validData.menses_length !== undefined && validData.menses_length !== null && validData.menses_length !== ''
-          ? Number(validData.menses_length)
-          : null,
-      start_date: validData.start_date || null,
-    });
+    if (cycleToEdit) {
+      mutation.mutate({
+        type: 'update',
+        cycleId: cycleToEdit.id,
+        data: {
+          cycle_number: validData.cycle_number,
+          cycle_length: validData.cycle_length,
+          ovulation_day:
+            validData.ovulation_day !== undefined && validData.ovulation_day !== null && validData.ovulation_day !== ''
+              ? Number(validData.ovulation_day)
+              : null,
+          menses_length:
+            validData.menses_length !== undefined && validData.menses_length !== null && validData.menses_length !== ''
+              ? Number(validData.menses_length)
+              : null,
+          start_date: validData.start_date || null,
+        },
+      });
+    } else {
+      mutation.mutate({
+        type: 'create',
+        data: {
+          user_id: user.id,
+          cycle_number: validData.cycle_number,
+          cycle_length: validData.cycle_length,
+          ovulation_day:
+            validData.ovulation_day !== undefined && validData.ovulation_day !== null && validData.ovulation_day !== ''
+              ? Number(validData.ovulation_day)
+              : null,
+          menses_length:
+            validData.menses_length !== undefined && validData.menses_length !== null && validData.menses_length !== ''
+              ? Number(validData.menses_length)
+              : null,
+          start_date: validData.start_date || null,
+        },
+      });
+    }
   };
 
   return (
@@ -228,7 +274,7 @@ export const CycleForm: React.FC<CycleFormProps> = ({
           className="flex items-center gap-1.5"
         >
           <Check className="h-4 w-4" />
-          <span>Save Completed Cycle</span>
+          <span>{cycleToEdit ? 'Update Cycle' : 'Save Completed Cycle'}</span>
         </Button>
       </div>
     </form>

@@ -187,6 +187,99 @@ class TestLunaPersistencePhase3(unittest.TestCase):
         res_ov = self.client.post("/api/v1/cycles", json=payload_ov, headers=self.auth_headers)
         self.assertEqual(res_ov.status_code, 422)
 
+    def test_06b_single_cycle_retrieval(self):
+        payload = {
+            "user_id": self.user_id,
+            "cycle_number": 1,
+            "cycle_length": 29.5,
+            "ovulation_day": 14.5,
+            "menses_length": 5.0,
+        }
+        create_res = self.client.post("/api/v1/cycles", json=payload, headers=self.auth_headers)
+        self.assertEqual(create_res.status_code, 201)
+        cycle_id = create_res.json()["id"]
+
+        get_res = self.client.get(f"/api/v1/cycles/single/{cycle_id}", headers=self.auth_headers)
+        self.assertEqual(get_res.status_code, 200)
+        data = get_res.json()
+        self.assertEqual(data["id"], cycle_id)
+        self.assertEqual(data["cycle_length"], 29.5)
+        self.assertEqual(data["ovulation_day"], 14.5)
+
+    def test_06c_update_cycle_success_and_validation(self):
+        # Create cycle
+        payload = {
+            "user_id": self.user_id,
+            "cycle_number": 1,
+            "cycle_length": 28.0,
+            "ovulation_day": 14.0,
+        }
+        create_res = self.client.post("/api/v1/cycles", json=payload, headers=self.auth_headers)
+        self.assertEqual(create_res.status_code, 201)
+        cycle_id = create_res.json()["id"]
+
+        # Valid update
+        update_payload = {
+            "cycle_length": 30.0,
+            "ovulation_day": 15.0,
+            "menses_length": 6.0,
+        }
+        put_res = self.client.put(f"/api/v1/cycles/{cycle_id}", json=update_payload, headers=self.auth_headers)
+        self.assertEqual(put_res.status_code, 200)
+        updated = put_res.json()
+        self.assertEqual(updated["cycle_length"], 30.0)
+        self.assertEqual(updated["ovulation_day"], 15.0)
+        self.assertEqual(updated["menses_length"], 6.0)
+
+        # Invalid update: ovulation >= cycle_length
+        invalid_payload = {"ovulation_day": 32.0}
+        bad_res = self.client.put(f"/api/v1/cycles/{cycle_id}", json=invalid_payload, headers=self.auth_headers)
+        self.assertEqual(bad_res.status_code, 422)
+
+    def test_06d_delete_cycle_and_not_found(self):
+        payload = {
+            "user_id": self.user_id,
+            "cycle_number": 1,
+            "cycle_length": 27.0,
+        }
+        create_res = self.client.post("/api/v1/cycles", json=payload, headers=self.auth_headers)
+        cycle_id = create_res.json()["id"]
+
+        # Delete cycle
+        del_res = self.client.delete(f"/api/v1/cycles/{cycle_id}", headers=self.auth_headers)
+        self.assertEqual(del_res.status_code, 204)
+
+        # Confirm retrieval returns 404
+        get_res = self.client.get(f"/api/v1/cycles/single/{cycle_id}", headers=self.auth_headers)
+        self.assertEqual(get_res.status_code, 404)
+
+    def test_06e_cross_user_cycle_crud_isolation(self):
+        # Create cycle for user A
+        payload = {
+            "user_id": self.user_id,
+            "cycle_number": 1,
+            "cycle_length": 28.0,
+        }
+        create_res = self.client.post("/api/v1/cycles", json=payload, headers=self.auth_headers)
+        cycle_id = create_res.json()["id"]
+
+        # Create user B and token
+        user_b = User(
+            email=f"user_b_{uuid.uuid4().hex[:6]}@example.com",
+            password_hash="fakehash",
+        )
+        self.session.add(user_b)
+        self.session.commit()
+        token_b = create_access_token(user_id=user_b.id)
+        headers_b = {"Authorization": f"Bearer {token_b}"}
+
+        # User B cannot GET user A's cycle
+        self.assertEqual(self.client.get(f"/api/v1/cycles/single/{cycle_id}", headers=headers_b).status_code, 403)
+        # User B cannot PUT user A's cycle
+        self.assertEqual(self.client.put(f"/api/v1/cycles/{cycle_id}", json={"cycle_length": 31.0}, headers=headers_b).status_code, 403)
+        # User B cannot DELETE user A's cycle
+        self.assertEqual(self.client.delete(f"/api/v1/cycles/{cycle_id}", headers=headers_b).status_code, 403)
+
     # ──────────────────────────────────────────────────────────────────────────
     # Prediction Persistence Tests
     # ──────────────────────────────────────────────────────────────────────────

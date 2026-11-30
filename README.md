@@ -38,10 +38,10 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript, Vite, TailwindCSS, TanStack Query v5, Lucide React, Zod |
-| **Frontend Testing** | Vitest, React Testing Library, JSDOM (7 suites, 88 test cases) |
+| **Frontend Testing** | Vitest, React Testing Library, JSDOM (8 suites, 98 test cases) |
 | **Backend** | Python 3.12 / 3.13, FastAPI, Uvicorn, Pydantic v2, PyJWT, Passlib (Bcrypt), Slowapi |
 | **Persistence** | PostgreSQL 16, SQLAlchemy 2.0 (declarative), Psycopg 3, Alembic |
-| **Backend Testing** | Python `unittest`, FastAPI `TestClient`, Starlette Test Suite, db_guard |
+| **Backend Testing** | Python `unittest`, FastAPI `TestClient`, Starlette Test Suite, db_guard (15 suites, 158 test cases incl. ML) |
 | **ML & Data** | NumPy, SciPy, Scikit-learn, LightGBM (research exploration) |
 | **Infrastructure & CI** | Docker, Docker Compose, Nginx Alpine, GitHub Actions, Render Blueprint (`render.yaml`) |
 
@@ -64,7 +64,7 @@ LUNA is a production-hardened full-stack platform designed to predict menstrual 
 │                                                                                                  │
 │   API Routes:                                                                                    │
 │   ├── /api/v1/auth         (Register, Login, Refresh, Logout, Me, Export)                        │
-│   ├── /api/v1/cycles       (Create Cycle, Get Cycle History)                                     │
+│   ├── /api/v1/cycles       (Create, Get History, Single Fetch, Update, Delete)                    │
 │   ├── /api/v1/predictions  (Generate Prediction, Get History, Single Fetch, Submit Feedback)     │
 │   ├── /api/v1/evaluation   (Aggregate Read-Only Accuracy & Empirical Coverage)                  │
 │   └── /health, /health/ready, /ready (Liveness & PostgreSQL Readiness Probes)                    │

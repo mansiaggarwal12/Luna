@@ -12,6 +12,14 @@ export interface CycleCreateRequest {
   start_date?: string | null;
 }
 
+export interface CycleUpdateRequest {
+  cycle_number?: number;
+  cycle_length?: number;
+  ovulation_day?: number | null;
+  menses_length?: number | null;
+  start_date?: string | null;
+}
+
 export interface Cycle {
   id: string;
   user_id: string;

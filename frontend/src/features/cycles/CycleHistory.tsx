@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Plus, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Loader2, AlertCircle, RefreshCw, Trash2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { getCycles } from '../../api/cycles';
+import { getCycles, deleteCycle } from '../../api/cycles';
 import type { Cycle } from '../../types/cycles';
 import { CycleCard } from './CycleCard';
 import { CycleEmptyState } from './CycleEmptyState';
@@ -12,7 +12,11 @@ import { Card } from '../../components/ui/Card';
 
 export const CycleHistory: React.FC = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingCycle, setEditingCycle] = useState<Cycle | null>(null);
+  const [deletingCycle, setDeletingCycle] = useState<Cycle | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const {
     data: cycles,
@@ -30,6 +34,27 @@ export const CycleHistory: React.FC = () => {
     staleTime: 60 * 1000,
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (cycleId: string) => deleteCycle(cycleId),
+    onSuccess: () => {
+      if (user?.id) {
+        queryClient.invalidateQueries({ queryKey: ['cycles', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['predictions', user.id] });
+        queryClient.invalidateQueries({ queryKey: ['evaluation', user.id] });
+      }
+      setDeletingCycle(null);
+      setDeleteError(null);
+    },
+    onError: (err: Error) => {
+      setDeleteError(err.message || 'Failed to delete cycle.');
+    },
+  });
+
+  const handleDeleteConfirm = () => {
+    if (!deletingCycle) return;
+    deleteMutation.mutate(deletingCycle.id);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header and Actions */}
@@ -43,9 +68,12 @@ export const CycleHistory: React.FC = () => {
           </p>
         </div>
 
-        {!isFormOpen && (
+        {!isFormOpen && !editingCycle && (
           <Button
-            onClick={() => setIsFormOpen(true)}
+            onClick={() => {
+              setIsFormOpen(true);
+              setEditingCycle(null);
+            }}
             className="inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
             <Plus className="h-4 w-4" />
@@ -54,7 +82,7 @@ export const CycleHistory: React.FC = () => {
         )}
       </div>
 
-      {/* Cycle Entry Form (Expandable) */}
+      {/* Cycle Creation Form (Expandable) */}
       {isFormOpen && (
         <Card className="border-indigo-200 bg-indigo-50/20 shadow-sm">
           <div className="mb-4 flex items-center justify-between border-b border-slate-200/80 pb-3">
@@ -69,6 +97,66 @@ export const CycleHistory: React.FC = () => {
             onCancel={() => setIsFormOpen(false)}
           />
         </Card>
+      )}
+
+      {/* Cycle Edit Form */}
+      {editingCycle && (
+        <Card className="border-indigo-300 bg-indigo-50/30 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-slate-200/80 pb-3">
+            <h3 className="font-semibold text-slate-900 text-sm">
+              Edit Completed Cycle #{editingCycle.cycle_number}
+            </h3>
+            <span className="text-xs text-indigo-600 font-medium">Updating History</span>
+          </div>
+          <CycleForm
+            existingCycles={cycles || []}
+            cycleToEdit={editingCycle}
+            onSuccess={() => setEditingCycle(null)}
+            onCancel={() => setEditingCycle(null)}
+          />
+        </Card>
+      )}
+
+      {/* Delete Confirmation Modal / Banner */}
+      {deletingCycle && (
+        <div className="rounded-xl border border-rose-300 bg-rose-50/80 p-4 shadow-sm animate-in fade-in duration-200">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+            <div className="flex-1 space-y-2">
+              <h4 className="text-sm font-semibold text-rose-900">
+                Confirm Deletion of Cycle #{deletingCycle.cycle_number}
+              </h4>
+              <p className="text-xs text-rose-700">
+                Are you sure you want to permanently delete this cycle observation ({deletingCycle.cycle_length} days)? Any future predictions will adapt without this observation.
+              </p>
+              {deleteError && (
+                <p className="text-xs font-semibold text-rose-800">{deleteError}</p>
+              )}
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setDeletingCycle(null);
+                    setDeleteError(null);
+                  }}
+                  disabled={deleteMutation.isPending}
+                  className="bg-white text-xs py-1.5 px-3"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleDeleteConfirm}
+                  isLoading={deleteMutation.isPending}
+                  disabled={deleteMutation.isPending}
+                  className="bg-rose-600 hover:bg-rose-700 text-white text-xs py-1.5 px-3"
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1" />
+                  Delete Cycle
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Loading State */}
@@ -105,7 +193,7 @@ export const CycleHistory: React.FC = () => {
       )}
 
       {/* Empty State */}
-      {!isLoading && !isError && (!cycles || cycles.length === 0) && !isFormOpen && (
+      {!isLoading && !isError && (!cycles || cycles.length === 0) && !isFormOpen && !editingCycle && (
         <CycleEmptyState onAddCycle={() => setIsFormOpen(true)} />
       )}
 
@@ -121,7 +209,18 @@ export const CycleHistory: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cycles.map((cycle) => (
-              <CycleCard key={cycle.id} cycle={cycle} />
+              <CycleCard
+                key={cycle.id}
+                cycle={cycle}
+                onEdit={(c) => {
+                  setEditingCycle(c);
+                  setIsFormOpen(false);
+                }}
+                onDelete={(c) => {
+                  setDeletingCycle(c);
+                  setDeleteError(null);
+                }}
+              />
             ))}
           </div>
         </div>
