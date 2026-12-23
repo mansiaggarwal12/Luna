@@ -1,4 +1,14 @@
-# Production Dockerfile for LUNA Backend & ML Inference Service
+# Production Dockerfile for LUNA (Single-URL: Frontend + Backend + ML Inference)
+FROM node:22-alpine AS frontend-builder
+
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# Empty VITE_API_BASE_URL tells the frontend to use same-origin relative /api/v1/... requests
+ENV VITE_API_BASE_URL=""
+RUN npm run build
+
 FROM python:3.12-slim AS runner
 
 # Prevent Python from writing .pyc files and buffer stdout/stderr
@@ -17,11 +27,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend application, frozen ML inference, and migrations
+# Copy backend application, frozen ML inference, migrations, and built frontend
 COPY backend ./backend
 COPY ml ./ml
 COPY alembic ./alembic
 COPY alembic.ini .
+COPY --from=frontend-builder /frontend/dist ./frontend_dist
 
 # Create non-root user for security
 RUN adduser --disabled-password --gecos "" appuser && chown -R appuser:appuser /app

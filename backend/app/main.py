@@ -6,11 +6,13 @@ structured operational logging, custom exception handlers, and OpenAPI documenta
 for the LUNA Menstrual Cycle Prediction Backend.
 """
 
+from pathlib import Path
 import time
 import logging
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from slowapi.errors import RateLimitExceeded
 from backend.app.core.limiter import limiter, rate_limit_exceeded_handler
@@ -254,3 +256,30 @@ app.include_router(cycles_router, prefix=settings.API_V1_STR)
 app.include_router(periods_router, prefix=settings.API_V1_STR)
 app.include_router(predictions_router, prefix=settings.API_V1_STR)
 app.include_router(evaluation_router, prefix=settings.API_V1_STR)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Single-URL Production Frontend Serving (SPA)
+# ──────────────────────────────────────────────────────────────────────────────
+FRONTEND_DIST_DIR = (Path(__file__).resolve().parents[2] / "frontend_dist").resolve()
+
+if (FRONTEND_DIST_DIR / "index.html").is_file():
+    assets_dir = FRONTEND_DIST_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+
+    _RESERVED_PREFIXES = ("api/", "health", "ready", "docs", "redoc", "openapi.json")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        """Serve static frontend assets or fall back to index.html for client-side routes."""
+        normalized = full_path.lstrip("/")
+        if normalized == "api" or normalized.startswith(_RESERVED_PREFIXES):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
+        if normalized:
+            candidate = (FRONTEND_DIST_DIR / normalized).resolve()
+            if candidate.is_relative_to(FRONTEND_DIST_DIR) and candidate.is_file():
+                return FileResponse(str(candidate))
+
+        return FileResponse(str(FRONTEND_DIST_DIR / "index.html"))

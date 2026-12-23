@@ -55,9 +55,17 @@ export function setOnUnauthorizedCallback(callback: (() => void) | null): void {
 }
 
 // Environment-based API Base URL
+// In production builds without VITE_API_BASE_URL, use same-origin ("") for single-URL deployments.
+const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)
+  ?.trim()
+  .replace(/\/+$/, '');
+
 export const API_BASE_URL: string =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
-  'http://127.0.0.1:8000';
+  configuredApiBaseUrl !== undefined && configuredApiBaseUrl !== ''
+    ? configuredApiBaseUrl
+    : import.meta.env.DEV
+      ? 'http://127.0.0.1:8000'
+      : '';
 
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
