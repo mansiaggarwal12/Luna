@@ -133,9 +133,11 @@ def truncate_test_tables(session: Session) -> None:
             f"Table truncation is strictly prohibited on any database other than '{REQUIRED_TEST_DB_NAME}'!"
         )
 
+    from backend.app.db.models.period_log import PeriodLog
     session.query(RefreshToken).delete()
     session.query(PredictionFeedback).delete()
     session.query(Prediction).delete()
+    session.query(PeriodLog).delete()
     session.query(Cycle).delete()
     session.query(User).delete()
     session.commit()

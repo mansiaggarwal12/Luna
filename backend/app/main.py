@@ -19,6 +19,7 @@ from backend.app.core.logging import setup_logging
 from backend.app.middleware.request_id import RequestIdMiddleware, get_current_request_id
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.cycles import router as cycles_router
+from backend.app.api.routes.periods import router as periods_router
 from backend.app.api.routes.predictions import router as predictions_router
 from backend.app.api.routes.auth import router as auth_router
 from backend.app.api.routes.evaluation import router as evaluation_router
@@ -30,6 +31,8 @@ from backend.app.services.exceptions import (
     FeedbackNotFoundError,
     OwnershipError,
     CycleNotFoundError,
+    PeriodNotFoundError,
+    PeriodOverlapError,
 )
 from ml.validation import ValidationError
 
@@ -171,6 +174,30 @@ async def feedback_not_found_exception_handler(
     )
 
 
+@app.exception_handler(PeriodNotFoundError)
+async def period_not_found_exception_handler(
+    request: Request, exc: PeriodNotFoundError
+) -> JSONResponse:
+    """Translate missing period log exceptions into HTTP 404 Not Found."""
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": str(exc)},
+        headers=_get_headers(request),
+    )
+
+
+@app.exception_handler(PeriodOverlapError)
+async def period_overlap_exception_handler(
+    request: Request, exc: PeriodOverlapError
+) -> JSONResponse:
+    """Translate overlapping period range exceptions into HTTP 409 Conflict."""
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": str(exc)},
+        headers=_get_headers(request),
+    )
+
+
 @app.exception_handler(OwnershipError)
 async def ownership_exception_handler(
     request: Request, exc: OwnershipError
@@ -221,8 +248,9 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 # Health and readiness endpoints: GET /health, GET /health/ready, GET /ready
 app.include_router(health_router)
 
-# Versioned API routes: /api/v1/auth, /api/v1/cycles, /api/v1/predictions, /api/v1/evaluation
+# Versioned API routes: /api/v1/auth, /api/v1/cycles, /api/v1/periods, /api/v1/predictions, /api/v1/evaluation
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(cycles_router, prefix=settings.API_V1_STR)
+app.include_router(periods_router, prefix=settings.API_V1_STR)
 app.include_router(predictions_router, prefix=settings.API_V1_STR)
 app.include_router(evaluation_router, prefix=settings.API_V1_STR)

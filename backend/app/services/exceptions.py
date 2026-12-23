@@ -45,3 +45,15 @@ class OwnershipError(Exception):
     """Raised when an authenticated user attempts to access or modify a resource owned by another user."""
     def __init__(self, message: str = "Access denied: resource belongs to another user."):
         super().__init__(message)
+
+
+class PeriodNotFoundError(Exception):
+    """Raised when a requested period log entry is not found."""
+    def __init__(self, message: str = "Period log entry not found."):
+        super().__init__(message)
+
+
+class PeriodOverlapError(Exception):
+    """Raised when a period date range overlaps or conflicts with an existing period log."""
+    def __init__(self, message: str = "Selected dates overlap with an existing recorded period."):
+        super().__init__(message)

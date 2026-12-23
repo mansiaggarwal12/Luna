@@ -28,14 +28,9 @@ export const PredictionCard: React.FC<PredictionCardProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-slate-900 tracking-tight">
+        <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
           {title}
         </h3>
-        {prediction.id && (
-          <span className="font-mono text-[11px] text-slate-400">
-            ID: {prediction.id.slice(0, 8)}...
-          </span>
-        )}
       </div>
 
       {/* Grid of Marginal Estimates */}

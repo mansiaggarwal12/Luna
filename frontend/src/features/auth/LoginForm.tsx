@@ -93,11 +93,11 @@ export const LoginForm: React.FC = () => {
       </Button>
 
       <div className="text-center pt-2">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-stone-600 dark:text-slate-400">
           Don't have an account?{' '}
           <Link
             to="/register"
-            className="font-medium text-indigo-600 hover:text-indigo-500 focus:outline-none focus:underline"
+            className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 focus:outline-none focus:underline"
           >
             Create account
           </Link>

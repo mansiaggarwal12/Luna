@@ -13,9 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { getCycles } from '../api/cycles';
-import { getPredictions } from '../api/predictions';
 import type { Cycle } from '../types/cycles';
-import type { PredictionResponse } from '../types/predictions';
 
 export const InsightsPage: React.FC = () => {
   const { user } = useAuth();
@@ -29,19 +27,6 @@ export const InsightsPage: React.FC = () => {
     queryFn: () => {
       if (!user?.id) throw new Error('User identity required');
       return getCycles(user.id);
-    },
-    enabled: !!user?.id,
-    staleTime: 60 * 1000,
-  });
-
-  const {
-    data: predictions = [],
-    isLoading: isPredsLoading,
-  } = useQuery<PredictionResponse[]>({
-    queryKey: ['predictions', user?.id],
-    queryFn: () => {
-      if (!user?.id) throw new Error('User identity required');
-      return getPredictions(user.id);
     },
     enabled: !!user?.id,
     staleTime: 60 * 1000,
@@ -86,25 +71,11 @@ export const InsightsPage: React.FC = () => {
     };
   }, [cycles]);
 
-  // Compute prediction summary
-  const predictionStats = useMemo(() => {
-    if (predictions.length === 0) return null;
-    const evaluatedCount = predictions.filter((p) => !!p.feedback).length;
-    const avgPredictedLength =
-      predictions.reduce((acc, p) => acc + p.cycle_length.point, 0) / predictions.length;
-
-    return {
-      total: predictions.length,
-      evaluated: evaluatedCount,
-      averagePoint: avgPredictedLength,
-    };
-  }, [predictions]);
-
-  if (isCyclesLoading || isPredsLoading) {
+  if (isCyclesLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+      <div className="flex flex-col items-center justify-center py-20 text-stone-400">
         <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-3" />
-        <p className="text-sm font-medium text-slate-500">Calculating empirical observations...</p>
+        <p className="text-sm font-medium text-stone-500">Loading cycle insights...</p>
       </div>
     );
   }
@@ -121,36 +92,36 @@ export const InsightsPage: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
       {/* Header */}
-      <div className="flex flex-col gap-1 border-b border-slate-200/80 pb-5 dark:border-slate-800">
+      <div className="flex flex-col gap-1 border-b border-stone-200/80 pb-5 dark:border-slate-800">
         <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-          <TrendingUp className="h-5 w-5" />
+          <TrendingUp className="h-4 w-4" />
           <span className="text-xs font-semibold uppercase tracking-wider">Descriptive Analysis</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-white">
           Empirical Cycle Insights
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-          Descriptive summaries derived strictly from your recorded cycle observations and prediction history without clinical interpretation.
+        <p className="text-sm text-stone-600 dark:text-slate-400 max-w-2xl">
+          Descriptive summaries and longitudinal patterns derived strictly from your recorded cycle observations.
         </p>
       </div>
 
       {cycles.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center shadow-xs dark:border-slate-800 dark:bg-[#151821]">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
             <BarChart3 className="h-6 w-6" />
           </div>
-          <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="mt-4 text-base font-semibold text-stone-900 dark:text-white">
             No Cycle Observations Recorded Yet
           </h3>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Log your completed menstrual cycles to view empirical length trends, historical variance, and observed ovulation days.
+          <p className="mt-1 text-sm text-stone-500 dark:text-slate-400 max-w-md mx-auto">
+            Mark your period dates on the interactive calendar to track cycle length trends, variability, and ovulation timing.
           </p>
           <div className="mt-6">
             <Link
-              to="/cycles"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+              to="/calendar"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 dark:bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-stone-800 dark:hover:bg-indigo-700"
             >
-              <span>Add Your First Cycle</span>
+              <span>Open Cycle Calendar</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -245,89 +216,43 @@ export const InsightsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Ovulation & Prediction Performance Side-by-Side */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Ovulation Observations */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Ovulation Observations
-                </h3>
-                <span className="text-xs text-slate-500">
-                  {cycleStats?.ovulationCount ?? 0} Recorded
-                </span>
-              </div>
-
-              {cycleStats && cycleStats.ovulationCount > 0 ? (
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Average Observed Day</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      Day {cycleStats.ovulationAverage?.toFixed(1)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Earliest / Latest Observed</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      Day {cycleStats.ovulationMin} &ndash; Day {cycleStats.ovulationMax}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Coverage Percentage</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {((cycleStats.ovulationCount / cycleStats.total) * 100).toFixed(0)}% of cycles
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                  No ovulation observation data has been recorded in your cycles yet. When recording a completed cycle, entering an optional observed ovulation day will populate this summary.
-                </div>
-              )}
+          {/* Ovulation Observations */}
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#151821] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                Ovulation Observations
+              </h3>
+              <span className="text-xs text-stone-500">
+                {cycleStats?.ovulationCount ?? 0} Recorded
+              </span>
             </div>
 
-            {/* Prediction Evaluation Summary */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Prediction & Feedback Overview
-                </h3>
-                <Link
-                  to="/evaluation"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
-                >
-                  <span>Evaluation Page</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
+            {cycleStats && cycleStats.ovulationCount > 0 ? (
+              <div className="space-y-3">
+                <div className="flex justify-between py-2 border-b border-stone-100 dark:border-slate-800 text-xs">
+                  <span className="text-stone-500 dark:text-slate-400">Average Observed Day</span>
+                  <span className="font-semibold text-stone-800 dark:text-slate-200">
+                    Day {cycleStats.ovulationAverage?.toFixed(1)}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 border-b border-stone-100 dark:border-slate-800 text-xs">
+                  <span className="text-stone-500 dark:text-slate-400">Earliest / Latest Observed</span>
+                  <span className="font-semibold text-stone-800 dark:text-slate-200">
+                    Day {cycleStats.ovulationMin} &ndash; Day {cycleStats.ovulationMax}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 text-xs">
+                  <span className="text-stone-500 dark:text-slate-400">Coverage</span>
+                  <span className="font-semibold text-stone-800 dark:text-slate-200">
+                    {((cycleStats.ovulationCount / cycleStats.total) * 100).toFixed(0)}% of cycles
+                  </span>
+                </div>
               </div>
-
-              {predictionStats ? (
-                <div className="space-y-3">
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Total Generated Predictions</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {predictionStats.total}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Evaluated with Actual Outcomes</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {predictionStats.evaluated} ({((predictionStats.evaluated / predictionStats.total) * 100).toFixed(0)}%)
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">Average Predicted Length</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {predictionStats.averagePoint.toFixed(1)} days
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                  No forecasts generated yet. Visit the Predictions page to generate uncertainty-aware forecasts.
-                </div>
-              )}
-            </div>
+            ) : (
+              <div className="py-4 text-center text-xs text-stone-500 dark:text-slate-400">
+                No ovulation days logged yet. You can mark an ovulation day directly inside the Calendar.
+              </div>
+            )}
           </div>
 
           {/* Non-Clinical Observational Notice */}

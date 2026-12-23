@@ -417,43 +417,49 @@ describe('Dashboard Integration with Predictions', () => {
     setStoredToken('test-bearer-token');
   });
 
-  it('renders full dashboard with cycle history, prediction generator, and prediction history', async () => {
-    const mockFetch = vi.fn()
-      // getCycles
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => [
-          {
-            id: 'c1',
-            user_id: mockUserId,
-            cycle_number: 1,
-            cycle_length: 28.0,
-            ovulation_day: 14.0,
-            menses_length: 5.0,
-            start_date: '2026-01-01',
-            created_at: '2026-01-29T10:00:00Z',
-            updated_at: '2026-01-29T10:00:00Z',
-          },
-        ],
-      })
-      // getPredictions
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => [mockPrediction],
-      });
+  it('renders calendar-first dashboard with forecast cards, interactive calendar, and cycle history', async () => {
+    const mockFetch = vi.fn().mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes('/periods')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      }
+      if (u.includes('/cycles')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => [
+            {
+              id: 'c1',
+              user_id: mockUserId,
+              cycle_number: 1,
+              cycle_length: 28.0,
+              ovulation_day: 14.0,
+              menses_length: 5.0,
+              start_date: '2026-01-01',
+              created_at: '2026-01-29T10:00:00Z',
+              updated_at: '2026-01-29T10:00:00Z',
+            },
+          ],
+        });
+      }
+      if (u.includes('/predictions')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => [mockPrediction],
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+    });
     vi.stubGlobal('fetch', mockFetch);
 
     renderWithProviders(<DashboardPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('Recorded Cycle History')).toBeInTheDocument();
-      expect(screen.getByText('Statistical Cycle Inference')).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /Generate Prediction/i })
-      ).toBeInTheDocument();
-      expect(screen.getByText(/Historical Predictions \(1\)/)).toBeInTheDocument();
+      expect(screen.getByText('Next Ovulation')).toBeInTheDocument();
+      expect(screen.getByText('Next Period')).toBeInTheDocument();
+      expect(screen.getByText('Recent Cycles')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Open Calendar/i })).toBeInTheDocument();
     });
   });
 });

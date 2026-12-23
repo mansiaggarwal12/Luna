@@ -3,7 +3,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --luna-canvas: #faf8f5;
+  --luna-surface: #ffffff;
+  --luna-surface-subtle: #f4f0ea;
+  --luna-border: #e6dfd6;
+  --luna-ink: #1e1b18;
+  --luna-ink-muted: #6b655e;
+  --luna-period: #c84b59;
+  --luna-period-soft: #fdf0f2;
+  --luna-ovulation: #0d9488;
+  --luna-fertile-soft: #ecf8f5;
 }
 
 html {
@@ -12,24 +22,33 @@ html {
 
 html.dark {
   color-scheme: dark;
+  --luna-canvas: #0d0f14;
+  --luna-surface: #151821;
+  --luna-surface-subtle: #1c202b;
+  --luna-border: #272c3a;
+  --luna-ink: #f4f1ec;
+  --luna-ink-muted: #98a0b2;
+  --luna-period: #df6472;
+  --luna-period-soft: rgba(200, 75, 89, 0.14);
+  --luna-ovulation: #2dd4bf;
+  --luna-fertile-soft: rgba(13, 148, 136, 0.13);
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--luna-canvas);
+  color: var(--luna-ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-html.dark body {
-  background-color: #0b0f19;
-  color: #f1f5f9;
-}
-
 * {
   box-sizing: border-box;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

@@ -7,6 +7,7 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { ProtectedRoute } from '../router/ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
 import { DashboardPage } from '../pages/DashboardPage';
+import { CalendarPage } from '../pages/CalendarPage';
 import { CyclesPage } from '../pages/CyclesPage';
 import { PredictionsPage } from '../pages/PredictionsPage';
 import { InsightsPage } from '../pages/InsightsPage';
@@ -38,6 +39,7 @@ const renderRoute = (initialPath: string) => {
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/calendar" element={<CalendarPage />} />
                   <Route path="/cycles" element={<CyclesPage />} />
                   <Route path="/predictions" element={<PredictionsPage />} />
                   <Route path="/insights" element={<InsightsPage />} />
@@ -111,6 +113,7 @@ describe('Frontend Navigation & Layout Audit', () => {
 
   const routesToTest = [
     { path: '/dashboard', label: 'Dashboard' },
+    { path: '/calendar', label: 'Calendar' },
     { path: '/cycles', label: 'Cycles' },
     { path: '/predictions', label: 'Predictions' },
     { path: '/insights', label: 'Insights' },
@@ -141,10 +144,11 @@ describe('Frontend Navigation & Layout Audit', () => {
       expect(nav).toBeInTheDocument();
 
       expect(within(nav).getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+      expect(within(nav).getByRole('link', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
       expect(within(nav).getByRole('link', { name: /cycles/i })).toHaveAttribute('href', '/cycles');
-      expect(within(nav).getByRole('link', { name: /predictions/i })).toHaveAttribute('href', '/predictions');
       expect(within(nav).getByRole('link', { name: /insights/i })).toHaveAttribute('href', '/insights');
-      expect(within(nav).getByRole('link', { name: /evaluation/i })).toHaveAttribute('href', '/evaluation');
+      expect(within(nav).queryByRole('link', { name: /predictions/i })).not.toBeInTheDocument();
+      expect(within(nav).queryByRole('link', { name: /evaluation/i })).not.toBeInTheDocument();
 
       // Verify log out buttons exist (desktop and mobile accessible)
       const logoutButtons = screen.getAllByRole('button', { name: /log out/i });

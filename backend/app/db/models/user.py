@@ -16,6 +16,7 @@ from .base import Base, utc_now
 
 if TYPE_CHECKING:
     from .cycle import Cycle
+    from .period_log import PeriodLog
     from .prediction import Prediction
     from .refresh_token import RefreshToken
 
@@ -63,6 +64,11 @@ class User(Base):
     )
     refresh_tokens: Mapped[List["RefreshToken"]] = relationship(
         "RefreshToken",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    period_logs: Mapped[List["PeriodLog"]] = relationship(
+        "PeriodLog",
         back_populates="user",
         cascade="all, delete-orphan",
     )

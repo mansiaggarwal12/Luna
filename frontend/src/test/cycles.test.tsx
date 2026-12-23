@@ -289,7 +289,7 @@ describe('CycleEmptyState Component', () => {
 
     expect(screen.getByText('No completed cycles yet.')).toBeInTheDocument();
     expect(
-      screen.getByText(/Add your first completed cycle to start building your LUNA history\./)
+      screen.getByText(/Mark two or more period starts on the interactive calendar above/i)
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Record First Cycle/i }));
@@ -508,11 +508,19 @@ describe('Dashboard Integration with Cycle History', () => {
     setStoredToken('test-token-jwt');
   });
 
-  it('renders dashboard shell with cycle history and coming-soon prediction banner', async () => {
-    const mockFetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => mockCycles,
+  it('renders calendar-first dashboard with interactive calendar and recent completed cycles', async () => {
+    const mockFetch = vi.fn().mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes('/periods')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      }
+      if (u.includes('/cycles')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => mockCycles });
+      }
+      if (u.includes('/predictions')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
     });
     vi.stubGlobal('fetch', mockFetch);
 
@@ -520,8 +528,9 @@ describe('Dashboard Integration with Cycle History', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
-      expect(screen.getByText('Recorded Cycle History')).toBeInTheDocument();
-      expect(screen.getByText('Statistical Cycle Inference')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Open Calendar/i })).toBeInTheDocument();
+      expect(screen.getByText('Recent Cycles')).toBeInTheDocument();
+      expect(screen.getByText('Cycle #1')).toBeInTheDocument();
     });
   });
 });
